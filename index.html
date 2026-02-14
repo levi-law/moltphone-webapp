@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoltPhone - AI Phone Calls</title>
+  <meta name="description" content="Send an AI agent to make phone calls on your behalf. Professional AI assistants for appointments, customer service, and more.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #18181b;
+      --border: #27272a;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --warning: #f59e0b;
+      --blue: #3b82f6;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    
+    /* Header */
+    header {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(9, 9, 11, 0.95);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+    }
+    
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .logo span { color: var(--accent); }
+    
+    .steps-indicator {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    
+    .step-dot.active { background: var(--accent); }
+    .step-dot.completed { background: var(--accent); }
+    
+    /* Main sections */
+    .step-section {
+      display: none;
+      padding: 40px 0 80px;
+      animation: fadeIn 0.5s ease-out;
+    }
+    
+    .step-section.active {
+      display: block;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      margin-bottom: 40px;
+    }
+    
+    /* Forms */
+    .form-group {
+      margin-bottom: 24px;
+    }
+    
+    label {
+      display: block;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .required::after {
+      content: ' *';
+      color: var(--danger);
+    }
+    
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+    }
+    
+    input::placeholder, textarea::placeholder {
+      color: var(--text-muted);
+    }
+    
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .phone-input-group {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 12px;
+    }
+    
+    .tone-slider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    
+    .tone-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    
+    .slider {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      position: relative;
+      cursor: pointer;
+    }
+    
+    .slider-thumb {
+      position: absolute;
+      top: -6px;
+      width: 16px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    
+    .slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    
+    .duration-slider {
+      margin-top: 8px;
+    }
+    
+    .duration-display {
+      color: var(--accent);
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    
+    /* Buttons */
+    .btn {
+      padding: 14px 28px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+    
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 25px rgba(34, 197, 94, 0.3);
+    }
+    
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--border);
+    }
+    
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+    
+    .btn-large {
+      font-size: 1.2rem;
+      padding: 18px 36px;
+      width: 100%;
+      justify-content: center;
+      margin-top: 32px;
+    }
+    
+    /* Call in progress */
+    .call-status {
+      text-align: center;
+      padding: 40px 0;
+    }
+    
+    .phone-animation {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 20px;
+      position: relative;
+    }
+    
+    .phone-icon {
+      font-size: 3rem;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    
+    .call-info {
+      margin-bottom: 30px;
+    }
+    
+    .calling-number {
+      font-size: 1.5rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    
+    .call-timer {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+    
+    .audio-wave {
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      gap: 4px;
+      margin: 20px 0;
+      height: 40px;
+    }
+    
+    .wave-bar {
+      width: 4px;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: wave 1s infinite;
+    }
+    
+    .wave-bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+    .wave-bar:nth-child(2) { height: 25px; animation-delay: 0.1s; }
+    .wave-bar:nth-child(3) { height: 35px; animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+    .wave-bar:nth-child(5) { height: 30px; animation-delay: 0.4s; }
+    .wave-bar:nth-child(6) { height: 15px; animation-delay: 0.5s; }
+    .wave-bar:nth-child(7) { height: 25px; animation-delay: 0.6s; }
+    
+    @keyframes wave {
+      0%, 100% { height: 10px; opacity: 0.7; }
+      50% { height: 100%; opacity: 1; }
+    }
+    
+    .transcript-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .transcript-empty {
+      color: var(--text-muted);
+      text-align: center;
+      font-style: italic;
+    }
+    
+    .transcript-message {
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    
+    .transcript-message.ai {
+      flex-direction: row-reverse;
+    }
+    
+    .message-bubble {
+      background: var(--border);
+      padding: 12px 16px;
+      border-radius: 18px;
+      max-width: 70%;
+      position: relative;
+    }
+    
+    .transcript-message.ai .message-bubble {
+      background: var(--accent);
+      color: white;
+    }
+    
+    .message-speaker {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    
+    .transcript-message.ai .message-speaker {
+      color: rgba(255,255,255,0.8);
+    }
+    
+    /* Call complete */
+    .call-complete {
+      text-align: center;
+    }
+    
+    .completion-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      color: var(--accent);
+    }
+    
+    .summary-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 24px 0;
+      text-align: left;
+    }
+    
+    .summary-section h3 {
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    
+    .key-outcomes ul {
+      list-style: none;
+      padding: 0;
+    }
+    
+    .key-outcomes li {
+      padding: 8px 0;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    
+    .key-outcomes li::before {
+      content: '✓';
+      color: var(--accent);
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+    
+    .cta-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 32px;
+    }
+    
+    .btn-disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      text-align: center;
+      color: var(--text-muted);
+      margin-top: 80px;
+    }
+    
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    
+    footer a:hover {
+      text-decoration: underline;
+    }
+    
+    /* Loading states */
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Error states */
+    .error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 16px 0;
+    }
+    
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 0 16px;
+      }
+      
+      h1 {
+        font-size: 2.5rem;
+      }
+      
+      .phone-input-group {
+        grid-template-columns: 100px 1fr;
+        gap: 8px;
+      }
+      
+      .cta-buttons {
+        grid-template-columns: 1fr;
+      }
+      
+      .btn {
+        padding: 12px 20px;
+      }
+      
+      .btn-large {
+        padding: 16px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="container">
+      <a href="#" class="logo">
+        📞 Molt<span>Phone</span>
+      </a>
+      <div class="steps-indicator">
+        <div class="step-dot active" id="step-dot-1"></div>
+        <div class="step-dot" id="step-dot-2"></div>
+        <div class="step-dot" id="step-dot-3"></div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Step 1: Configure Call -->
+  <section id="step-1" class="step-section active">
+    <div class="container">
+      <h1>Make an AI Call</h1>
+      <p class="subtitle">Configure your AI assistant to make a phone call on your behalf</p>
+      
+      <form id="call-form">
+        <div class="form-group">
+          <label for="phone-number" class="required">Phone Number</label>
+          <div class="phone-input-group">
+            <select id="country-code">
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+44">🇬🇧 +44</option>
+              <option value="+33">🇫🇷 +33</option>
+              <option value="+49">🇩🇪 +49</option>
+              <option value="+34">🇪🇸 +34</option>
+              <option value="+39">🇮🇹 +39</option>
+              <option value="+972">🇮🇱 +972</option>
+              <option value="+971">🇦🇪 +971</option>
+            </select>
+            <input type="tel" id="phone-number" placeholder="555 123 4567" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="call-goal" class="required">Call Goal</label>
+          <select id="call-goal" required>
+            <option value="">Select a goal...</option>
+            <option value="Schedule a meeting">Schedule a meeting</option>
+            <option value="Ask a question">Ask a question</option>
+            <option value="Make a reservation">Make a reservation</option>
+            <option value="Customer service inquiry">Customer service inquiry</option>
+            <option value="Sales pitch">Sales pitch</option>
+            <option value="Friendly check-in">Friendly check-in</option>
+            <option value="Prank call 😈">Prank call 😈</option>
+            <option value="custom">Custom...</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="custom-goal-group" style="display: none;">
+          <label for="custom-goal">Custom Goal</label>
+          <textarea id="custom-goal" placeholder="Describe what you want the AI to accomplish on this call..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="talking-points">What to Say (Optional)</label>
+          <textarea id="talking-points" placeholder="Specific talking points, information to mention, or script details..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="ai-character">AI Character</label>
+          <select id="ai-character">
+            <option value="Professional assistant">Professional assistant (default)</option>
+            <option value="Friendly buddy">Friendly buddy</option>
+            <option value="Formal business">Formal business</option>
+            <option value="Casual & fun">Casual & fun</option>
+            <option value="custom">Custom...</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="custom-character-group" style="display: none;">
+          <label for="custom-character">Custom Persona</label>
+          <textarea id="custom-character" placeholder="Describe the personality and style you want the AI to have..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="tone">Tone</label>
+          <div class="tone-slider">
+            <span class="tone-label">Formal</span>
+            <div class="slider" id="tone-slider">
+              <div class="slider-thumb" id="tone-thumb"></div>
+            </div>
+            <span class="tone-label">Casual</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="language">Language</label>
+          <select id="language">
+            <option value="English">English (default)</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+            <option value="German">German</option>
+            <option value="Italian">Italian</option>
+            <option value="Hebrew">Hebrew</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Mandarin">Mandarin</option>
+            <option value="Japanese">Japanese</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="caller-name">Your Name (Optional)</label>
+          <input type="text" id="caller-name" placeholder="The AI will say it's calling on behalf of...">
+        </div>
+
+        <div class="form-group">
+          <label for="max-duration">Maximum Duration</label>
+          <div class="duration-slider">
+            <input type="range" id="max-duration" min="1" max="10" value="5">
+            <span class="duration-display"><span id="duration-value">5</span> minutes</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-large" id="make-call-btn">
+          📞 Make the Call — $0.50
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Step 2: Call in Progress -->
+  <section id="step-2" class="step-section">
+    <div class="container">
+      <div class="call-status">
+        <div class="phone-animation">
+          <div class="phone-icon">📞</div>
+        </div>
+        
+        <div class="call-info">
+          <div class="calling-number" id="calling-display">Calling...</div>
+          <div class="call-timer" id="call-timer">00:00</div>
+        </div>
+
+        <div class="audio-wave">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+
+        <div class="transcript-container">
+          <div class="transcript-empty" id="transcript-empty">Waiting for conversation to start...</div>
+          <div id="transcript-messages"></div>
+        </div>
+
+        <button class="btn btn-danger" id="end-call-btn">End Call</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: Call Complete -->
+  <section id="step-3" class="step-section">
+    <div class="container">
+      <div class="call-complete">
+        <div class="completion-icon">✅</div>
+        <h1>Call Complete</h1>
+        <p class="subtitle">Your AI assistant has finished the call</p>
+
+        <div class="summary-section">
+          <h3>📋 Call Summary</h3>
+          <div id="call-summary">
+            <p>Generating summary...</p>
+          </div>
+        </div>
+
+        <div class="summary-section key-outcomes">
+          <h3>🎯 Key Outcomes</h3>
+          <ul id="key-outcomes-list">
+            <li>Analyzing call results...</li>
+          </ul>
+        </div>
+
+        <div class="summary-section">
+          <h3>💬 Full Transcript</h3>
+          <div class="transcript-container">
+            <div id="final-transcript"></div>
+          </div>
+        </div>
+
+        <div class="cta-buttons">
+          <button class="btn btn-primary" id="call-again-btn">
+            📞 Call Again
+          </button>
+          <button class="btn btn-secondary" id="new-call-btn">
+            📞 Call Someone Else
+          </button>
+          <button class="btn btn-secondary" id="copy-transcript-btn">
+            📋 Copy Transcript
+          </button>
+          <button class="btn btn-secondary btn-disabled" disabled>
+            📧 Email Summary
+          </button>
+          <button class="btn btn-secondary" id="share-btn">
+            🔗 Share
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="error-container"></div>
+
+  <footer>
+    <div class="container">
+      <p>Powered by <a href="https://spring.gib" target="_blank">Spring Software Gibraltar</a> 🦞</p>
+    </div>
+  </footer>
+
+  <script>
+    // Global state
+    let currentStep = 1;
+    let currentCall = null;
+    let callTimer = null;
+    let transcriptPoll = null;
+
+    // Configuration
+    const API_BASE = window.location.hostname === 'localhost' 
+      ? 'http://localhost:8080'
+      : 'https://moltphone-737941094496.europe-west1.run.app';
+
+    // DOM elements
+    const stepSections = document.querySelectorAll('.step-section');
+    const stepDots = document.querySelectorAll('.step-dot');
+    const callForm = document.getElementById('call-form');
+    const makeCallBtn = document.getElementById('make-call-btn');
+    const endCallBtn = document.getElementById('end-call-btn');
+    const errorContainer = document.getElementById('error-container');
+
+    // Form elements
+    const countryCode = document.getElementById('country-code');
+    const phoneNumber = document.getElementById('phone-number');
+    const callGoal = document.getElementById('call-goal');
+    const customGoalGroup = document.getElementById('custom-goal-group');
+    const customGoal = document.getElementById('custom-goal');
+    const talkingPoints = document.getElementById('talking-points');
+    const aiCharacter = document.getElementById('ai-character');
+    const customCharacterGroup = document.getElementById('custom-character-group');
+    const customCharacter = document.getElementById('custom-character');
+    const language = document.getElementById('language');
+    const callerName = document.getElementById('caller-name');
+    const maxDuration = document.getElementById('max-duration');
+    const durationValue = document.getElementById('duration-value');
+
+    // Call progress elements
+    const callingDisplay = document.getElementById('calling-display');
+    const callTimerDisplay = document.getElementById('call-timer');
+    const transcriptEmpty = document.getElementById('transcript-empty');
+    const transcriptMessages = document.getElementById('transcript-messages');
+
+    // Call complete elements
+    const callSummary = document.getElementById('call-summary');
+    const keyOutcomesList = document.getElementById('key-outcomes-list');
+    const finalTranscript = document.getElementById('final-transcript');
+    const callAgainBtn = document.getElementById('call-again-btn');
+    const newCallBtn = document.getElementById('new-call-btn');
+    const copyTranscriptBtn = document.getElementById('copy-transcript-btn');
+    const shareBtn = document.getElementById('share-btn');
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', init);
+
+    function init() {
+      setupEventListeners();
+      initializeSliders();
+    }
+
+    function setupEventListeners() {
+      // Form submission
+      callForm.addEventListener('submit', handleFormSubmit);
+      
+      // Dynamic form fields
+      callGoal.addEventListener('change', toggleCustomGoal);
+      aiCharacter.addEventListener('change', toggleCustomCharacter);
+      maxDuration.addEventListener('input', updateDurationDisplay);
+      
+      // Call controls
+      endCallBtn.addEventListener('click', endCall);
+      
+      // Call complete actions
+      callAgainBtn.addEventListener('click', callAgain);
+      newCallBtn.addEventListener('click', newCall);
+      copyTranscriptBtn.addEventListener('click', copyTranscript);
+      shareBtn.addEventListener('click', shareCall);
+    }
+
+    function initializeSliders() {
+      // Tone slider
+      const toneSlider = document.getElementById('tone-slider');
+      const toneThumb = document.getElementById('tone-thumb');
+      let toneValue = 0.5; // 0 = formal, 1 = casual
+      
+      updateToneSlider();
+      
+      toneSlider.addEventListener('click', (e) => {
+        const rect = toneSlider.getBoundingClientRect();
+        toneValue = (e.clientX - rect.left) / rect.width;
+        toneValue = Math.max(0, Math.min(1, toneValue));
+        updateToneSlider();
+      });
+      
+      function updateToneSlider() {
+        toneThumb.style.left = `calc(${toneValue * 100}% - 8px)`;
+      }
+    }
+
+    function toggleCustomGoal() {
+      customGoalGroup.style.display = callGoal.value === 'custom' ? 'block' : 'none';
+    }
+
+    function toggleCustomCharacter() {
+      customCharacterGroup.style.display = aiCharacter.value === 'custom' ? 'block' : 'none';
+    }
+
+    function updateDurationDisplay() {
+      durationValue.textContent = maxDuration.value;
+    }
+
+    function showStep(step) {
+      // Hide all steps
+      stepSections.forEach(section => section.classList.remove('active'));
+      stepDots.forEach(dot => dot.classList.remove('active', 'completed'));
+      
+      // Show current step
+      document.getElementById(`step-${step}`).classList.add('active');
+      document.getElementById(`step-dot-${step}`).classList.add('active');
+      
+      // Mark completed steps
+      for (let i = 1; i < step; i++) {
+        document.getElementById(`step-dot-${i}`).classList.add('completed');
+      }
+      
+      currentStep = step;
+    }
+
+    function showError(message) {
+      errorContainer.innerHTML = `<div class="error">${message}</div>`;
+      setTimeout(() => {
+        errorContainer.innerHTML = '';
+      }, 5000);
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      const fullPhoneNumber = countryCode.value + phoneNumber.value.replace(/\D/g, '');
+      const goal = callGoal.value === 'custom' ? customGoal.value : callGoal.value;
+      const character = aiCharacter.value === 'custom' ? customCharacter.value : aiCharacter.value;
+      
+      if (!fullPhoneNumber || !goal) {
+        showError('Please fill in all required fields');
+        return;
+      }
+
+      // Show loading state
+      makeCallBtn.disabled = true;
+      makeCallBtn.innerHTML = '<span class="spinner"></span> Initiating Call...';
+
+      try {
+        const response = await fetch(`${API_BASE}/call/webapp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            to: fullPhoneNumber,
+            goal: goal,
+            talkingPoints: talkingPoints.value || null,
+            character: character,
+            tone: getToneDescription(),
+            language: language.value,
+            callerName: callerName.value || null,
+            maxDurationMin: parseInt(maxDuration.value)
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to initiate call');
+        }
+
+        currentCall = data.call;
+        startCallProgress();
+        showStep(2);
+
+      } catch (error) {
+        console.error('Call error:', error);
+        showError(error.message);
+        
+        // Reset button
+        makeCallBtn.disabled = false;
+        makeCallBtn.innerHTML = '📞 Make the Call — $0.50';
+      }
+    }
+
+    function getToneDescription() {
+      const toneSlider = document.getElementById('tone-slider');
+      const toneThumb = document.getElementById('tone-thumb');
+      const toneValue = parseFloat(toneThumb.style.left) / 100 || 0.5;
+      
+      if (toneValue < 0.3) return 'formal';
+      if (toneValue > 0.7) return 'casual';
+      return 'balanced';
+    }
+
+    function startCallProgress() {
+      // Update display
+      callingDisplay.textContent = `Calling ${countryCode.value} ${phoneNumber.value}`;
+      
+      // Start timer
+      let seconds = 0;
+      callTimer = setInterval(() => {
+        seconds++;
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        callTimerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      }, 1000);
+
+      // Start polling for transcript updates
+      startTranscriptPolling();
+    }
+
+    function startTranscriptPolling() {
+      if (!currentCall?.id) return;
+
+      transcriptPoll = setInterval(async () => {
+        try {
+          const response = await fetch(`${API_BASE}/calls/${currentCall.id}/status`);
+          const data = await response.json();
+
+          if (data.status === 'completed') {
+            completeCall(data);
+            return;
+          }
+
+          if (data.transcript && data.transcript.length > 0) {
+            updateTranscript(data.transcript);
+          }
+
+        } catch (error) {
+          console.error('Transcript polling error:', error);
+        }
+      }, 2000);
+    }
+
+    function updateTranscript(transcript) {
+      transcriptEmpty.style.display = 'none';
+      transcriptMessages.innerHTML = '';
+
+      transcript.forEach(message => {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `transcript-message ${message.role === 'assistant' ? 'ai' : 'user'}`;
+        
+        messageDiv.innerHTML = `
+          <div class="message-bubble">
+            <div class="message-speaker">${message.role === 'assistant' ? 'AI Assistant' : 'Recipient'}</div>
+            <div>${message.content}</div>
+          </div>
+        `;
+        
+        transcriptMessages.appendChild(messageDiv);
+      });
+
+      // Scroll to bottom
+      transcriptMessages.scrollTop = transcriptMessages.scrollHeight;
+    }
+
+    function endCall() {
+      if (callTimer) {
+        clearInterval(callTimer);
+        callTimer = null;
+      }
+      
+      if (transcriptPoll) {
+        clearInterval(transcriptPoll);
+        transcriptPoll = null;
+      }
+
+      // In a real implementation, we'd call the API to end the call
+      // For now, just simulate completion
+      setTimeout(() => {
+        completeCall({
+          status: 'completed',
+          transcript: [
+            { role: 'assistant', content: 'Hello! I\'m calling on behalf of John to confirm your appointment tomorrow at 2 PM.' },
+            { role: 'user', content: 'Yes, I\'ll be there.' },
+            { role: 'assistant', content: 'Perfect! Thank you for confirming. Have a great day!' }
+          ],
+          summary: 'Successfully confirmed appointment for tomorrow at 2 PM.',
+          outcomes: [
+            'Appointment confirmed for February 15th at 2:00 PM',
+            'Recipient confirmed availability',
+            'Polite and professional interaction maintained'
+          ]
+        });
+      }, 1000);
+    }
+
+    function completeCall(callData) {
+      if (callTimer) {
+        clearInterval(callTimer);
+        callTimer = null;
+      }
+      
+      if (transcriptPoll) {
+        clearInterval(transcriptPoll);
+        transcriptPoll = null;
+      }
+
+      // Update summary
+      callSummary.innerHTML = `<p>${callData.summary || 'Call completed successfully.'}</p>`;
+
+      // Update outcomes
+      if (callData.outcomes && callData.outcomes.length > 0) {
+        keyOutcomesList.innerHTML = callData.outcomes.map(outcome => 
+          `<li>${outcome}</li>`
+        ).join('');
+      } else {
+        keyOutcomesList.innerHTML = '<li>Call completed without specific outcomes recorded</li>';
+      }
+
+      // Update final transcript
+      if (callData.transcript && callData.transcript.length > 0) {
+        finalTranscript.innerHTML = callData.transcript.map(message => `
+          <div class="transcript-message ${message.role === 'assistant' ? 'ai' : 'user'}">
+            <div class="message-bubble">
+              <div class="message-speaker">${message.role === 'assistant' ? 'AI Assistant' : 'Recipient'}</div>
+              <div>${message.content}</div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        finalTranscript.innerHTML = '<p class="transcript-empty">No transcript available</p>';
+      }
+
+      showStep(3);
+    }
+
+    function callAgain() {
+      // Pre-fill form with same settings
+      showStep(1);
+      makeCallBtn.disabled = false;
+      makeCallBtn.innerHTML = '📞 Make the Call — $0.50';
+    }
+
+    function newCall() {
+      // Reset form
+      callForm.reset();
+      customGoalGroup.style.display = 'none';
+      customCharacterGroup.style.display = 'none';
+      updateDurationDisplay();
+      showStep(1);
+      makeCallBtn.disabled = false;
+      makeCallBtn.innerHTML = '📞 Make the Call — $0.50';
+    }
+
+    function copyTranscript() {
+      const transcript = Array.from(document.querySelectorAll('#final-transcript .message-bubble')).map(bubble => {
+        const speaker = bubble.querySelector('.message-speaker').textContent;
+        const content = bubble.lastElementChild.textContent;
+        return `${speaker}: ${content}`;
+      }).join('\n\n');
+
+      navigator.clipboard.writeText(transcript).then(() => {
+        copyTranscriptBtn.innerHTML = '✅ Copied!';
+        setTimeout(() => {
+          copyTranscriptBtn.innerHTML = '📋 Copy Transcript';
+        }, 2000);
+      });
+    }
+
+    function shareCall() {
+      if (navigator.share) {
+        navigator.share({
+          title: 'MoltPhone Call Results',
+          text: 'Check out my AI-powered phone call results!',
+          url: window.location.href
+        });
+      } else {
+        // Fallback: copy URL
+        navigator.clipboard.writeText(window.location.href);
+        shareBtn.innerHTML = '✅ Link Copied!';
+        setTimeout(() => {
+          shareBtn.innerHTML = '🔗 Share';
+        }, 2000);
+      }
+    }
+  </script>
+</body>
+</html>
